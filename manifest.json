@@ -1,0 +1,15 @@
+{
+  "name": "TB-303 + TR-909 Acid Groovebox",
+  "short_name": "ACID 303+909",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121316",
+  "theme_color": "#121316",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23121316'/%3E%3Crect x='16' y='16' width='160' height='160' rx='26' fill='%23d6d3cb'/%3E%3Ccircle cx='64' cy='76' r='24' fill='%231e293b'/%3E%3Cline x1='64' y1='76' x2='78' y2='58' stroke='%23ff5a1f' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='128' cy='76' r='24' fill='%231e293b'/%3E%3Cline x1='128' y1='76' x2='114' y2='58' stroke='%2310b981' stroke-width='5' stroke-linecap='round'/%3E%3Crect x='34' y='122' width='124' height='32' rx='8' fill='%23ff5a1f'/%3E%3Ctext x='96' y='144' font-family='monospace' font-weight='900' font-size='18' fill='%23fff' text-anchor='middle'%3E303%2B909%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

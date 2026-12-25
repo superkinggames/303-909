@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ACID 303+909" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>TB-303 + TR-909 Acid Groovebox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body data-skin="classic">
+  <header class="bg-[#14161b] text-slate-100 border-b border-slate-800 shadow-xl px-2 pt-1.5 pb-1.5">
+    <div class="flex items-stretch justify-between gap-2 mb-1">
+      <div class="flex flex-col justify-between shrink-0">
+        <div class="flex items-center gap-1 text-[10px] font-black tracking-tight">
+          <span class="bg-slate-200 text-slate-900 px-1.5 py-0.5 rounded">TB-303</span>
+          <span class="text-orange-500">+</span>
+          <span id="header-drum-badge" class="bg-[#ff5a1f] text-white px-1.5 py-0.5 rounded">TR-909</span>
+          <span id="midi-status-badge" class="hidden sm:inline-block bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded text-[8px] font-mono-led">MIDI: IDLE</span>
+        </div>
+        <div class="flex items-center gap-1 mt-1">
+          <button id="btn-skin" type="button" class="hw-btn text-[8.5px] px-1.5 py-0.5">SKIN: CLASSIC</button>
+          <button id="btn-phosphor" type="button" class="hw-btn text-[8.5px] px-1.5 py-0.5">PHOSPHOR: SYNC</button>
+        </div>
+      </div>
+
+      <div class="crt-bezel flex-1 min-w-0 h-[40px]">
+        <div class="flex-1 relative min-h-0">
+          <canvas id="scope-canvas" class="w-full h-full block"></canvas>
+          <div id="pcf-led-ladder" class="absolute right-1 top-1 bottom-1 w-1.5 flex flex-col justify-between pointer-events-none">
+            <span class="h-1 rounded-xs bg-slate-800"></span>
+            <span class="h-1 rounded-xs bg-slate-800"></span>
+            <span class="h-1 rounded-xs bg-slate-800"></span>
+            <span class="h-1 rounded-xs bg-slate-800"></span>
+            <span class="h-1 rounded-xs bg-slate-800"></span>
+            <span class="h-1 rounded-xs bg-slate-800"></span>
+          </div>
+        </div>
+        <div id="scope-beat-leds" class="grid gap-[2px] px-1 pb-[2px] pt-[1px] bg-black/80" style="grid-template-columns: repeat(16, minmax(0, 1fr));"></div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 mb-1">
+      <div id="tempo-box" class="led-tempo-box px-2 py-0.5 text-center shrink-0 min-w-[62px]" title="Tap to type BPM">
+        <div class="text-[7.5px] font-bold tracking-wider text-rose-400/80 leading-none">BPM</div>
+        <div id="tempo-display" class="led-tempo-text font-mono-led text-[15px] font-black leading-tight">132</div>
+        <input id="tempo-input" type="number" min="60" max="220" value="132" class="hidden w-[50px] bg-black text-rose-400 font-mono-led text-[14px] font-black text-center border border-rose-500 rounded outline-none" />
+      </div>
+
+      <button id="btn-play" type="button" class="hw-btn active-orange h-[34px] px-3 text-[11px] font-black shrink-0">PLAY</button>
+
+      <div class="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
+        <div class="flex items-center gap-1">
+          <span class="text-[8.5px] font-extrabold text-slate-400 w-8 shrink-0">BPM</span>
+          <input id="slider-bpm" type="range" min="60" max="220" value="132" class="hw-slider flex-1 min-w-0" />
+          <span id="val-bpm" class="font-mono-led text-[9.5px] font-bold text-slate-200 w-6 text-right shrink-0">132</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-[8.5px] font-extrabold text-slate-400 w-8 shrink-0">SWING</span>
+          <input id="slider-swing" type="range" min="50" max="75" value="50" class="hw-slider flex-1 min-w-0" />
+          <span id="val-swing" class="font-mono-led text-[9.5px] font-bold text-slate-200 w-6 text-right shrink-0">50%</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="grid grid-cols-4 gap-1 mb-1">
+      <button type="button" data-tab="split" class="tab-btn hw-btn active-orange py-1 text-[9.5px]">303 + 909 SPLIT</button>
+      <button type="button" data-tab="bass" class="tab-btn hw-btn py-1 text-[9.5px]">303 BASS DECK</button>
+      <button id="tab-btn-drums" type="button" data-tab="drums" class="tab-btn hw-btn py-1 text-[9.5px]">909 DRUM DECK</button>
+      <button type="button" data-tab="values" class="tab-btn hw-btn py-1 text-[9.5px]">FX / LFO</button>
+    </nav>
+
+    <div class="flex items-center gap-1 mb-1">
+      <select id="bank-select" aria-label="Genre Pattern Bank" class="flex-1 min-w-0 h-7 bg-[#1e2129] text-amber-400 border border-slate-700 rounded-md px-2 text-[10px] font-extrabold tracking-wide outline-none">
+        <option value="acid">BANK: ACID (15 + SOLO)</option>
+        <option value="dance">BANK: DANCE (15 + SOLO)</option>
+        <option value="breakbeat">BANK: BREAKBEAT (15 + SOLO)</option>
+        <option value="techno">BANK: TECHNO (15 + SOLO)</option>
+        <option value="idm">BANK: IDM (15 + SOLO)</option>
+        <option value="aphex">BANK: APHEX TWIN (15 + SOLO)</option>
+        <option value="squarepusher">BANK: SQUAREPUSHER (15 + SOLO)</option>
+      </select>
+      <button id="btn-open-bank-studio" type="button" class="hw-btn h-7 px-2 text-[9px] text-emerald-300 border-emerald-800/80 shrink-0">+ BANK</button>
+      <button id="btn-toggle-slots" type="button" class="hw-btn h-7 px-2 text-[9px] shrink-0">SLOTS ▾</button>
+      <button id="btn-rec-wav" type="button" class="hw-btn h-7 px-2 text-[9px] text-rose-300 border-rose-900/80 shrink-0">● REC WAV</button>
+    </div>
+
+    <div class="bg-[#0e1014] border border-slate-800 rounded-md p-1 mb-1 space-y-0.5">
+      <div class="flex items-center gap-1">
+        <span class="text-[8.5px] font-black text-emerald-400 w-6 shrink-0">303</span>
+        <div id="pat-strip-303" class="grid gap-[2px] flex-1" style="grid-template-columns: repeat(15, minmax(0, 1fr));"></div>
+        <button id="btn-chain-toggle" type="button" class="hw-btn h-[22px] px-1.5 text-[8px] shrink-0" title="Record & Loop 4-Bar Pattern Chain">CHAIN</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <span id="pat-strip-drum-lbl" class="text-[8.5px] font-black text-orange-400 w-6 shrink-0">909</span>
+        <div id="pat-strip-909" class="grid gap-[2px] flex-1" style="grid-template-columns: repeat(15, minmax(0, 1fr));"></div>
+        <div id="chain-dots" class="flex items-center justify-center gap-[3px] w-[39px] h-[22px] bg-[#161920] border border-slate-800 rounded shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-5 gap-1">
+      <button id="btn-rand-303" type="button" class="hw-btn bg-slate-100 text-slate-900 border-slate-300 py-1 text-[9.5px] font-black">RAND 303</button>
+      <button id="btn-rand-909" type="button" class="hw-btn bg-slate-100 text-slate-900 border-slate-300 py-1 text-[9.5px] font-black">RAND 909</button>
+      <button id="btn-mut8" type="button" class="hw-btn border-sky-800/80 text-sky-300 py-1 text-[9.5px] font-black">MUT8</button>
+      <button id="btn-no-kick" type="button" class="hw-btn py-1 text-[9.5px] font-black">NO KICK</button>
+      <button id="btn-303-slide" type="button" class="hw-btn py-1 text-[9.5px] font-black">303 SLIDE</button>
+    </div>
+
+    <div id="memory-drawer" class="hidden grid grid-cols-10 gap-1 mt-1 bg-[#0e1014] p-1 rounded-md border border-slate-800">
+      <button type="button" data-slot="0" class="slot-btn hw-btn active-orange py-1 text-[10px]">1</button>
+      <button type="button" data-slot="1" class="slot-btn hw-btn py-1 text-[10px]">2</button>
+      <button type="button" data-slot="2" class="slot-btn hw-btn py-1 text-[10px]">3</button>
+      <button type="button" data-slot="3" class="slot-btn hw-btn py-1 text-[10px]">4</button>
+      <button type="button" data-slot="4" class="slot-btn hw-btn py-1 text-[10px]">5</button>
+      <button type="button" data-slot="5" class="slot-btn hw-btn py-1 text-[10px]">6</button>
+      <button type="button" data-slot="6" class="slot-btn hw-btn py-1 text-[10px]">7</button>
+      <button type="button" data-slot="7" class="slot-btn hw-btn py-1 text-[10px]">8</button>
+      <button id="btn-save-slot" type="button" class="hw-btn text-emerald-300 py-1 text-[9px]">SAVE</button>
+      <button id="btn-load-slot" type="button" class="hw-btn text-amber-300 py-1 text-[9px]">LOAD</button>
+    </div>
+
+    <div id="bank-studio-drawer" class="hidden mt-1 bg-[#0e1014] p-2 rounded-md border border-emerald-800/80 space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[9.5px] font-black text-emerald-300 tracking-wide">CUSTOM BANK &amp; PATTERN STUDIO (PIXEL / SON SHARE)</span>
+        <button id="btn-close-bank-studio" type="button" class="hw-btn px-1.5 py-0.5 text-[8.5px] text-slate-300">✕</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <input id="new-bank-name" type="text" maxlength="22" placeholder="NEW BANK NAME (E.G. DAD &amp; SON)" class="flex-1 min-w-0 h-7 bg-[#1a1d24] text-slate-100 border border-slate-700 rounded px-2 text-[10px] font-bold uppercase outline-none" />
+        <button id="btn-create-bank" type="button" class="hw-btn active-green h-7 px-2.5 text-[9px] shrink-0">CREATE</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1">
+        <button id="btn-save-to-pat-slot" type="button" class="hw-btn h-7 text-[9px] text-amber-300">SAVE TO PAT #</button>
+        <button id="btn-export-bank-json" type="button" class="hw-btn h-7 text-[9px] text-sky-300">EXPORT .JSON</button>
+        <button id="btn-import-bank-json" type="button" class="hw-btn h-7 text-[9px] text-purple-300">IMPORT .JSON</button>
+        <input id="import-bank-file" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+      <div id="bank-studio-status" class="text-[8.5px] font-mono-led text-slate-400">Select or create a custom bank to overwrite slots 1-15 or share .JSON.</div>
+    </div>
+  </header>
+
+  <main class="p-1.5 pb-12 space-y-1.5 max-w-2xl mx-auto">
+    <section id="view-split" class="space-y-1.5">
+      <div class="hw-panel p-1.5">
+        <span class="screw top-1 left-1"></span>
+        <span class="screw top-1 right-1"></span>
+
+        <div class="flex items-center justify-between gap-1 mb-1 px-1">
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-303-on-split" type="button" class="hw-btn active-green px-1.5 py-0.5 text-[8.5px] whitespace-nowrap">303 ON</button>
+            <button id="btn-303-lfo-speed" type="button" class="hw-btn px-1.5 py-0.5 text-[8.5px] text-sky-300 whitespace-nowrap" title="Cycle TB-303 LFO Speed">LFO: 2B</button>
+            <h2 class="text-[9.5px] font-black tracking-tight whitespace-nowrap">303+PCF</h2>
+          </div>
+          <div class="flex items-center gap-[3px] shrink-0">
+            <button id="btn-wave-saw" type="button" class="hw-btn active-orange px-1.5 py-0.5 text-[8px]">SAW</button>
+            <button id="btn-wave-sqr" type="button" class="hw-btn px-1.5 py-0.5 text-[8px]">SQR</button>
+            <button id="btn-fx-od" type="button" class="hw-btn active-orange px-1.5 py-0.5 text-[8px]">DRV</button>
+            <button id="btn-fx-echo" type="button" class="hw-btn active-orange px-1.5 py-0.5 text-[8px]">ECH</button>
+            <button id="btn-fx-res" type="button" class="hw-btn px-1.5 py-0.5 text-[8px]">RES</button>
+            <button id="btn-pcf-mode" type="button" class="hw-btn active-blue px-1.5 py-0.5 text-[8px]">BP</button>
+          </div>
+        </div>
+
+        <div id="split-303-knobs" class="grid grid-cols-4 gap-1"></div>
+      </div>
+
+      <div class="hw-panel p-1.5">
+        <span class="screw top-1 left-1"></span>
+        <span class="screw top-1 right-1"></span>
+
+        <div class="flex items-center justify-between gap-1 mb-1 px-1">
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-909-on-split" type="button" class="hw-btn active-green px-1.5 py-0.5 text-[8.5px] whitespace-nowrap">909 ON</button>
+            <button id="btn-909-lfo-speed" type="button" class="hw-btn px-1.5 py-0.5 text-[8.5px] text-sky-300 whitespace-nowrap" title="Cycle Drum LFO Speed">LFO: 2B</button>
+            <h2 id="split-drum-title" class="text-[9.5px] font-black tracking-tight whitespace-nowrap">TR-909 RUSH &amp; TONE</h2>
+          </div>
+          <span class="text-[8px] font-bold opacity-70 whitespace-nowrap">RUSH SNAPS TO 0</span>
+        </div>
+
+        <div id="split-909-knobs" class="grid grid-cols-4 gap-1"></div>
+      </div>
+    </section>
+
+    <section id="view-bass" class="hidden space-y-2.5">
+      <div class="hw-panel p-2.5">
+        <span class="screw top-1.5 left-1.5"></span>
+        <span class="screw top-1.5 right-1.5"></span>
+        <div class="flex items-center justify-between gap-2 mb-2 px-1">
+          <div class="flex items-center gap-2">
+            <button id="btn-303-on-bass" type="button" class="hw-btn active-green px-2 py-1 text-[10px]">303 ON</button>
+            <h2 class="text-[11px] font-black tracking-wide">TB-303 SYNTHESIS &amp; REBIRTH PCF</h2>
+          </div>
+          <button id="btn-clear-303" type="button" class="hw-btn px-2 py-1 text-[9px] text-rose-300">CLEAR 303</button>
+        </div>
+
+        <div id="bass-303-knobs" class="grid grid-cols-4 gap-1.5 mb-2.5"></div>
+
+        <div class="bg-[#12141a] p-2 rounded-lg border border-slate-700 space-y-2">
+          <div>
+            <div class="flex items-center justify-between text-[9px] font-extrabold text-slate-400 mb-1.5">
+              <span>TAP STEP TO EDIT NOTE / ACCENT / SLIDE / TIE</span>
+              <span id="tb-step-label" class="text-amber-400 font-mono-led">STEP 01: C2</span>
+            </div>
+            <div id="tb-step-grid" class="grid grid-cols-8 gap-1 mb-2"></div>
+
+            <div class="grid grid-cols-5 gap-1">
+              <button id="btn-step-note-down" type="button" class="hw-btn py-2 text-[10px]">NOTE -</button>
+              <button id="btn-step-note-up" type="button" class="hw-btn py-2 text-[10px]">NOTE +</button>
+              <button id="btn-step-accent" type="button" class="hw-btn py-2 text-[9.5px]">ACCENT</button>
+              <button id="btn-step-slide" type="button" class="hw-btn py-2 text-[9.5px]">SLIDE</button>
+              <button id="btn-step-tie" type="button" class="hw-btn py-2 text-[9.5px]">TIE</button>
+            </div>
+          </div>
+
+          <div class="pt-1.5 border-t border-slate-800">
+            <div class="flex items-center justify-between text-[8.5px] font-extrabold text-sky-400 mb-1">
+              <span>REBIRTH PCF 16-STEP RHYTHM GATE (CHOPS SUSTAINED NOTES)</span>
+              <button id="btn-pcf-step-all" type="button" class="hw-btn px-1.5 py-0.5 text-[8px] text-sky-300">ALL / ALT</button>
+            </div>
+            <div id="pcf-step-grid" class="grid gap-[3px]" style="grid-template-columns: repeat(16, minmax(0, 1fr));"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-drums" class="hidden space-y-2.5">
+      <div class="hw-panel p-2.5">
+        <span class="screw top-1.5 left-1.5"></span>
+        <span class="screw top-1.5 right-1.5"></span>
+        <div class="flex items-center justify-between gap-1.5 mb-2 px-1">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-909-on-drums" type="button" class="hw-btn active-green px-2 py-1 text-[9.5px]">909 ON</button>
+            <button id="btn-drum-engine" type="button" class="hw-btn active-orange px-2 py-1 text-[9.5px]">ENGINE: TR-909</button>
+            <h2 id="drums-deck-title" class="text-[10.5px] font-black tracking-wide hidden sm:inline">909 DRUM DECK</h2>
+          </div>
+          <button id="btn-clear-909" type="button" class="hw-btn px-2 py-1 text-[9px] text-rose-300">CLEAR 909</button>
+        </div>
+
+        <div id="drums-909-knobs" class="grid grid-cols-4 gap-1.5 mb-2"></div>
+
+        <div class="bg-[#181b23] p-2 rounded-lg border border-slate-700 mb-2">
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="drum-voice-title" class="text-[9.5px] font-black text-amber-400">TR-909 VOICE: BD (BASS DRUM)</span>
+            <span class="text-[8px] font-bold text-slate-400">TAP TRACK LABEL BELOW TO EDIT VOICE</span>
+          </div>
+          <div id="drum-voice-controls" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="bg-[#14171f] p-2 rounded-lg border border-slate-700">
+          <div class="text-[9px] font-bold text-slate-400 mb-1.5 flex justify-between">
+            <span>TAP TRACK: SELECT • STEP: OFF→NORM→ACC</span>
+            <span>HOLD+SWIPE: ERASE</span>
+          </div>
+          <div id="drum-matrix" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-values" class="hidden space-y-2.5">
+      <div class="hw-panel p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[11px] font-black tracking-wide">AKAI MPK MINI 3 MIDI &amp; MUTE FADE</h2>
+          <button id="btn-midi-learn" type="button" class="hw-btn px-2 py-0.5 text-[9px] text-sky-300">MIDI LEARN: OFF</button>
+        </div>
+        <div id="midi-learn-hint" class="text-[8.5px] font-mono-led text-slate-500">
+          CC 70–77 auto-mapped to 303/909 knobs • Keys play 303 • Pads 36–43 trigger drums.
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-black/10 rounded-lg p-2 space-y-1">
+            <div class="text-[9.5px] font-black">MUTE END-OF-BAR FADE</div>
+            <select id="fx-fade-mode" class="w-full h-7 bg-[#1e2129] text-emerald-300 border border-slate-700 rounded px-1.5 text-[9.5px] font-bold">
+              <option value="eq_lp">EQ LOWPASS FADE (Warm Melt)</option>
+              <option value="eq_hp">EQ HIGHPASS FADE (Dub Wash)</option>
+              <option value="vol_echo">VOLUME + ECHO TAIL</option>
+              <option value="instant">INSTANT CUT (Hard Mute)</option>
+            </select>
+          </div>
+          <div class="bg-black/10 rounded-lg p-2 space-y-1">
+            <div class="flex justify-between text-[9.5px] font-black">
+              <span>RB-338 PUMP COMP</span>
+              <span id="fx-comp-pump-val" class="text-orange-600 font-mono-led">45%</span>
+            </div>
+            <input id="fx-comp-pump" type="range" min="0" max="100" value="45" class="hw-slider" />
+          </div>
+        </div>
+      </div>
+
+      <div class="hw-panel p-2.5 space-y-2">
+        <h2 class="text-[11px] font-black tracking-wide">303 FX &amp; REBIRTH PCF CIRCUIT PARAMETERS</h2>
+
+        <div class="bg-black/10 rounded-lg p-2 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-black">
+            <span>OVERDRIVE / FUZZ / BITCRUSH</span>
+            <button id="btn-od-routing" type="button" class="hw-btn active-orange px-1.5 py-0.5 text-[8.5px]">ROUTE: POST-VCF</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>DRIVE</span><span id="fx-od-gain-val">42%</span></div>
+              <input id="fx-od-gain" type="range" min="10" max="100" value="42" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>TONE</span><span id="fx-od-tone-val">80%</span></div>
+              <input id="fx-od-tone" type="range" min="0" max="100" value="80" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>SUB GRIT</span><span id="fx-od-sub-val">25%</span></div>
+              <input id="fx-od-sub" type="range" min="0" max="100" value="25" class="hw-slider" />
+            </div>
+          </div>
+          <select id="fx-od-type" class="w-full h-7 bg-[#1e2129] text-slate-100 border border-slate-700 rounded px-2 text-[10px] font-bold">
+            <option value="diode">DIODE HARD (Aggressive Acid Bite)</option>
+            <option value="tube">TUBE SOFT (Warm Asymmetrical Saturation)</option>
+            <option value="asymfuzz">ASYM FUZZ (Fat Germanium Even-Harmonics)</option>
+            <option value="rectifier">RECTIFIER (Full-Wave Octave Doubler)</option>
+            <option value="wavefold">WAVEFOLD (Metallic Buchla Harmonics)</option>
+            <option value="bitcrush">BITCRUSH (Lo-Fi Sample &amp; Bit Reduction)</option>
+          </select>
+        </div>
+
+        <div class="bg-black/10 rounded-lg p-2 space-y-1.5">
+          <div class="flex justify-between text-[10px] font-black">
+            <span>TAPE ECHO &amp; PING-PONG DELAY</span>
+            <span class="text-orange-600 font-mono-led">TEMPO SYNCED</span>
+          </div>
+          <select id="fx-echo-div" class="w-full h-7 bg-[#1e2129] text-slate-100 border border-slate-700 rounded px-2 text-[10px] font-bold">
+            <option value="0.75">3/16 DOTTED (Classic Dub / Acid Bounce)</option>
+            <option value="0.5">1/8 NOTE (Tight Rhythmic Slap)</option>
+            <option value="1.0">1/4 NOTE (Quarter-Note Cavern)</option>
+            <option value="0.25">1/16 SLAP (Metallic Doubler)</option>
+            <option value="1.5">3/8 TRIP (Wide Polyrhythmic Trail)</option>
+          </select>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>FEEDBACK</span><span id="fx-echo-fb-val">38%</span></div>
+              <input id="fx-echo-fb" type="range" min="0" max="90" value="38" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>WET MIX</span><span id="fx-echo-mix-val">36%</span></div>
+              <input id="fx-echo-mix" type="range" min="0" max="100" value="36" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>PING-PONG</span><span id="fx-echo-pan-val">65%</span></div>
+              <input id="fx-echo-pan" type="range" min="0" max="100" value="65" class="hw-slider" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-black/10 rounded-lg p-2 space-y-1.5">
+          <div class="flex justify-between text-[10px] font-black">
+            <span>METALLIC RESONATOR / COMB FLANGER</span>
+            <span class="text-purple-600 font-mono-led">KARPLUS-STRONG PIPE</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>PITCH/DLY</span><span id="fx-res-tune-val">48%</span></div>
+              <input id="fx-res-tune" type="range" min="0" max="100" value="48" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>FEEDBACK</span><span id="fx-res-fb-val">82%</span></div>
+              <input id="fx-res-fb" type="range" min="0" max="96" value="82" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] font-bold mb-0.5"><span>WET MIX</span><span id="fx-res-mix-val">72%</span></div>
+              <input id="fx-res-mix" type="range" min="0" max="100" value="72" class="hw-slider" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-black/10 rounded-lg p-2 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-black">
+            <span>REBIRTH RB-338 PCF CIRCUIT</span>
+            <button id="btn-pcf-env-shape" type="button" class="hw-btn active-blue px-1.5 py-0.5 text-[8.5px]">ENV: DECAY (\)</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <div class="flex justify-between text-[9px] font-bold mb-0.5"><span>PCF RES (Q)</span><span id="fx-pcf-q-val">8.5</span></div>
+              <input id="fx-pcf-q" type="range" min="10" max="180" value="85" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[9px] font-bold mb-0.5"><span>PCF DRIVE</span><span id="fx-pcf-drv-val">35%</span></div>
+              <input id="fx-pcf-drv" type="range" min="0" max="100" value="35" class="hw-slider" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[9px] font-bold mb-0.5"><span>PCF MIX</span><span id="fx-pcf-mix-val">68%</span></div>
+              <input id="fx-pcf-mix" type="range" min="0" max="100" value="68" class="hw-slider" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hw-panel p-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <h2 class="text-[11px] font-black tracking-wide">MASTER LFO &amp; 16-KNOB SWEEP MATRIX</h2>
+          <div class="flex items-center gap-1.5">
+            <select id="lfo-master-rate" class="h-7 bg-[#1e2129] text-emerald-300 border border-slate-700 rounded px-1.5 text-[9.5px] font-bold">
+              <option value="1">1/4 BAR (Fast)</option>
+              <option value="2">1/2 BAR</option>
+              <option value="4">1 BAR</option>
+              <option value="8" selected>2 BARS (50% Tempo)</option>
+              <option value="16">4 BARS (Slow)</option>
+              <option value="32">8 BARS (Evolving)</option>
+            </select>
+            <button id="btn-all-lfo-off" type="button" class="hw-btn px-2 py-1 text-[9.5px] text-rose-300">ALL LFO OFF</button>
+          </div>
+        </div>
+        <div id="lfo-matrix-list" class="space-y-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
